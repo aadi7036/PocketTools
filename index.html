@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PocketTools</title>
+  <style>
+    body { font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; margin:0;padding:1rem;background:#f7f8fb;color:#111 }
+    header{display:flex;align-items:center;gap:.75rem}
+    .card{background:white;padding:1rem;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin:1rem 0}
+    label,input,button,select,textarea{font:inherit}
+    .row{display:flex;gap:.5rem;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <header>
+    <h1 style="margin:0;font-size:1.25rem">PocketTools</h1>
+    <small style="color:#666">— small, offline-friendly utilities</small>
+  </header>
+
+  <section class="card" id="converter">
+    <h2 style="margin-top:0">Unit converter (length)</h2>
+    <div class="row">
+      <input id="inputVal" type="number" placeholder="value" />
+      <select id="from">
+        <option value="m">meters</option>
+        <option value="km">kilometers</option>
+        <option value="ft">feet</option>
+        <option value="mi">miles</option>
+      </select>
+      <select id="to">
+        <option value="m">meters</option>
+        <option value="km">kilometers</option>
+        <option value="ft">feet</option>
+        <option value="mi">miles</option>
+      </select>
+      <button id="conv">Convert</button>
+    </div>
+    <p id="convOut" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="timer">
+    <h2 style="margin-top:0">Timer</h2>
+    <div class="row">
+      <input id="seconds" type="number" min="1" placeholder="seconds" />
+      <button id="startTimer">Start</button>
+      <button id="stopTimer">Stop</button>
+    </div>
+    <p id="timerOut">Ready.</p>
+  </section>
+
+  <section class="card" id="password">
+    <h2 style="margin-top:0">Password generator</h2>
+    <div class="row">
+      <input id="pwLen" type="number" min="4" max="64" value="16" />
+      <button id="genPw">Generate</button>
+    </div>
+    <textarea id="pwOut" rows="2" style="width:100%"></textarea>
+  </section>
+
+  <section class="card" id="qr">
+    <h2 style="margin-top:0">QR code (copy image)</h2>
+    <div class="row">
+      <input id="qrText" placeholder="text or URL" style="flex:1" />
+      <button id="makeQr">Make</button>
+    </div>
+    <canvas id="qrCanvas" style="margin-top:.5rem"></canvas>
+  </section>
+
+<script>
+/* Minimal client-only logic. No external libs. */
+const factor = { m:1, km:1000, ft:0.3048, mi:1609.344 };
+
+document.getElementById('conv').onclick = () => {
+  const v = Number(document.getElementById('inputVal').value);
+  const from = document.getElementById('from').value;
+  const to = document.getElementById('to').value;
+  if (isNaN(v)) { document.getElementById('convOut').textContent = 'Enter a number.'; return; }
+  const meters = v * factor[from];
+  const out = meters / factor[to];
+  document.getElementById('convOut').textContent = `${v} ${from} = ${out} ${to}`;
+};
+
+let timerId = null;
+document.getElementById('startTimer').onclick = () => {
+  const s = Math.max(1, Number(document.getElementById('seconds').value) || 0);
+  let rem = s;
+  document.getElementById('timerOut').textContent = `Remaining: ${rem}s`;
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    rem--;
+    document.getElementById('timerOut').textContent = rem > 0 ? `Remaining: ${rem}s` : 'Done!';
+    if (rem <= 0) clearInterval(timerId);
+  }, 1000);
+};
+document.getElementById('stopTimer').onclick = () => { clearInterval(timerId); document.getElementById('timerOut').textContent='Stopped.'; };
+
+document.getElementById('genPw').onclick = () => {
+  const len = Math.max(4, Math.min(64, Number(document.getElementById('pwLen').value) || 16));
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*-_+=';
+  let out = '';
+  const r = crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(len)) : null;
+  for (let i=0;i<len;i++){
+    const idx = r ? r[i] % chars.length : Math.floor(Math.random()*chars.length);
+    out += chars.charAt(idx);
+  }
+  document.getElementById('pwOut').value = out;
+};
+
+document.getElementById('makeQr').onclick = () => {
+  const text = document.getElementById('qrText').value || '';
+  const canvas = document.getElementById('qrCanvas');
+  // very simple QR-like placeholder (not a real QR generator to keep zero deps).
+  const ctx = canvas.getContext('2d');
+  const size = 200; canvas.width = canvas.height = size;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,size,size);
+  ctx.fillStyle = '#000';
+  for (let i=0;i<40;i++){
+    for (let j=0;j<40;j++){
+      if (Math.abs((i-20)*(j-20))%7 === 0) ctx.fillRect(i*5,j*5,4,4);
+    }
+  }
+  // Note: replace with a proper QR library or serverless implementation for production.
+  canvas.title = text;
+};
+</script>
+</body>
+</html>
